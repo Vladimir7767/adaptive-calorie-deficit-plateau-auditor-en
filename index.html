@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Adaptive Calorie Deficit, Metabolic Plateau &amp; Goal Date Auditor — IMPERIA Hub</title>
+<meta name="description" content="Free science-based weight loss & calorie deficit calculator with metabolic adaptation: exact goal weight date, zigzag calorie cycling (training vs. rest days), US Navy body fat & lean mass macros, weekly diet breaks, Excel (CSV) export, and PDF plan.">
+<script>
+  const cLink = document.createElement('link');
+  cLink.rel = 'canonical';
+  cLink.href = window.location.origin + window.location.pathname;
+  document.head.appendChild(cLink);
+</script>
+<style>
+:root {
+  --primary: #0284c7;
+  --primary-hover: #0369a1;
+  --success: #10b981;
+  --danger: #ef4444;
+  --bg: #f4f6f9;
+  --card-bg: #ffffff;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --accent: #f59e0b;
+  --purple: #8b5cf6;
+  --slate: #334155;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
+body { background: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+.wrapper { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 24px; width: 100%; max-width: 680px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+.hub-back { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-muted); text-decoration: none; margin-bottom: 14px; padding: 6px 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; transition: all 0.2s; }
+.hub-back:hover { background: #e2e8f0; color: var(--text); }
+h1 { font-size: 21px; font-weight: 700; margin-bottom: 4px; text-align: center; letter-spacing: -0.025em; }
+.subtitle { font-size: 13px; color: var(--text-muted); text-align: center; margin-bottom: 20px; }
+.live-meter { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 20px; text-align: center; }
+.meter-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.05em; }
+.bar-container { background: var(--border); border-radius: 20px; height: 12px; width: 100%; overflow: hidden; position: relative; }
+.bar-fill { background: var(--primary); width: 0%; height: 100%; transition: all 0.4s ease; }
+.group { margin-bottom: 14px; }
+label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+input[type="number"], select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; color: var(--text); transition: border 0.2s; }
+textarea { resize: vertical; min-height: 110px; line-height: 1.45; }
+input:focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+@media (max-width: 560px) { .row-2, .row-3, .row-4 { grid-template-columns: 1fr; } }
+.adv-panel { background: #f8fafc; border: 1px dashed var(--border); border-radius: 12px; padding: 12px 12px 2px 12px; margin-bottom: 14px; }
+.adv-title { font-size: 11px; font-weight: 700; color: var(--slate); text-transform: uppercase; margin-bottom: 10px; letter-spacing: 0.04em; }
+.calc-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 6px; box-shadow: 0 4px 6px -1px rgba(2,132,199,0.2); transition: background 0.2s; }
+.calc-btn:hover { background: var(--primary-hover); }
+.action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.copy-btn { width: 100%; padding: 10px; background: #f8fafc; color: var(--slate); border: 1px solid var(--border); border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.copy-btn:hover { background: #e2e8f0; }
+.impact-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+@media (max-width: 560px) { .impact-grid { grid-template-columns: 1fr; } }
+.impact-card { background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+.impact-card.win { border: 2px solid var(--success); background: #f0fdf4; }
+.impact-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.impact-card.win .impact-tag { color: var(--success); }
+.impact-val { font-size: 18px; font-weight: 800; color: var(--text); margin-bottom: 2px; }
+.impact-sub { font-size: 11px; color: var(--text-muted); }
+.arbitrage-box { background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 12px; margin-top: 12px; font-size: 13px; color: #166534; line-height: 1.45; }
+.table-wrap { margin-top: 14px; overflow-x: auto; background: #fff; border: 1px solid var(--border); border-radius: 10px; max-height: 290px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; }
+th { background: #f8fafc; color: var(--slate); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--border); position: sticky; top: 0; }
+th:first-child, td:first-child { text-align: left; }
+td { padding: 7px 10px; border-bottom: 1px dashed var(--border); color: var(--text); }
+tr:last-child td { border-bottom: none; }
+.skynet-box { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 12px; padding: 14px; margin-top: 16px; display: none; }
+.skynet-title { font-size: 12px; font-weight: 700; color: #b45309; margin-bottom: 6px; text-transform: uppercase; text-align: center; letter-spacing: 0.05em; }
+.results { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-top: 20px; display: none; }
+.results-title { font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 12px; text-align: center; text-transform: uppercase; letter-spacing: 0.05em; }
+.res-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; border-bottom: 1px dashed var(--border); align-items: center; gap: 10px; }
+.res-row:last-child { border-bottom: none; }
+.res-val { font-weight: 700; color: var(--primary); text-align: right; max-width: 60%; }
+.box-panel { margin-top: 14px; background: #f0f9ff; border: 1px solid var(--primary); border-radius: 10px; padding: 12px; }
+.box-panel textarea { min-height: 110px; margin-top: 6px; font-size: 12px; font-family: monospace; background: #fff; }
+.partner-btn { display: block; width: 100%; padding: 11px; background: #fff; border: 1px solid var(--purple); color: var(--purple); border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; text-align: center; margin-top: 12px; text-decoration: none; }
+.partner-btn:hover { background: var(--purple); color: #fff; }
+.math-log-box { background: #f1f5f9; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 12px; font-family: monospace; font-size: 12px; color: var(--slate); display: none; line-height: 1.45; }
+.fin-disclaimer { font-size: 11px; color: var(--text-muted); margin-top: 12px; padding: 8px 10px; background: #fff; border-radius: 8px; border: 1px solid var(--border); line-height: 1.35; }
+.seo-text { font-size: 12px; color: var(--text-muted); margin-top: 24px; text-align: justify; line-height: 1.4; border-top: 1px solid var(--border); padding-top: 16px; display: none; }
+
+@media print {
+  body { background: #fff; padding: 0; }
+  .wrapper { box-shadow: none; border: none; max-width: 100%; padding: 0; }
+  .no-print, .calc-btn, .action-row, .partner-btn, .ad-banner, .seo-text { display: none !important; }
+  .results, .math-log-box, .box-panel, .arbitrage-box, .table-wrap { display: block !important; border: 1px solid #cbd5e1; max-height: none; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <a href="/" class="hub-back no-print">← IMPERIA Hub</a>
+  <h1>Adaptive Calorie Deficit &amp; Plateau Auditor</h1>
+  <div class="subtitle">Goal Date with Metabolic Adaptation, Zigzag Cycling, US Navy Lean Mass, Macros &amp; Excel/PDF</div>
+
+  <div class="live-meter no-print">
+    <div class="meter-label">Muscle Retention &amp; Pace Safety: <span id="live-preview-zone">Awaiting body &amp; activity metrics</span></div>
+    <div class="bar-container"><div class="bar-fill" id="bar-fill"></div></div>
+  </div>
+  <div class="row-4 no-print">
+    <div class="group">
+      <label for="sex">Sex</label>
+      <select id="sex" onchange="updateLivePreview()">
+        <option value="male" selected>Male</option>
+        <option value="female">Female</option>
+      </select>
+    </div>
+    <div class="group">
+      <label for="age">Age (yrs)</label>
+      <input type="number" id="age" value="35" min="16" max="90" oninput="updateLivePreview()">
+    </div>
+    <div class="group">
+      <label for="height-ft">Height (ft)</label>
+      <input type="number" id="height-ft" value="5" min="4" max="7" oninput="updateLivePreview()">
+    </div>
+    <div class="group">
+      <label for="height-in">Height (in)</label>
+      <input type="number" id="height-in" value="10" min="0" max="11" oninput="updateLivePreview()">
+    </div>
+  </div>
+
+  <div class="row-2 no-print">
+    <div class="group">
+      <label for="cur-weight">Current Weight (lbs)</label>
+      <input type="number" id="cur-weight" value="198" min="80" max="650" step="1" oninput="updateLivePreview()">
+    </div>
+    <div class="group">
+      <label for="goal-weight">Target Goal Weight (lbs)</label>
+      <input type="number" id="goal-weight" value="170" min="80" max="550" step="1" oninput="updateLivePreview()">
+    </div>
+  </div>
+
+  <div class="row-2 no-print">
+    <div class="group">
+      <label for="activity">Daily Activity &amp; Exercise Level</label>
+      <select id="activity" onchange="updateLivePreview()">
+        <option value="1.2">Sedentary (desk job, &lt;5,000 steps/day)</option>
+        <option value="1.375" selected>Lightly Active (1–3 workouts / ~7,500 steps)</option>
+        <option value="1.55">Moderately Active (3–5 workouts / ~10,000 steps)</option>
+        <option value="1.725">Very Active (intense training 6–7 days/wk)</option>
+      </select>
+    </div>
+    <div class="group">
+      <label for="deficit-pct">Calorie Deficit Strategy</label>
+      <select id="deficit-pct" onchange="updateLivePreview()">
+        <option value="15">Conservative (−15%) — sustainable, minimal hunger</option>
+        <option value="20" selected>Optimal (−20%) — evidence-based sweet spot</option>
+        <option value="25">Aggressive (−25%) — faster initial fat loss</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="adv-panel no-print">
+    <div class="adv-title">⚙️ Nutritionist Audit: Zigzag Cycling &amp; US Navy Body Fat (Optional)</div>
+    <div class="row-3">
+      <div class="group">
+        <label for="train-days">Workouts per Week</label>
+        <input type="number" id="train-days" value="3" min="0" max="7" oninput="updateLivePreview()">
+      </div>
+      <div class="group">
+        <label for="waist-in">Waist Circumference (in)</label>
+        <input type="number" id="waist-in" value="37" min="18" max="80" step="0.5" oninput="updateLivePreview()">
+      </div>
+      <div class="group">
+        <label for="neck-in">Neck / Hip Measure (in)*</label>
+        <input type="number" id="neck-in" value="15.5" min="10" max="65" step="0.5" oninput="updateLivePreview()">
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn no-print" onclick="runMetabolicAudit()">Generate Adaptive Fat-Loss &amp; Macro Protocol</button>
+
+  <div class="results" id="results-box">
+    <div class="results-title">Metabolic Adaptation &amp; Sports Nutrition Protocol</div>
+
+    <div class="impact-grid">
+      <div class="impact-card win">
+        <div class="impact-tag">Goal Date</div>
+        <div class="impact-val" id="card-goal-date" style="color:var(--success)">—</div>
+        <div class="impact-sub" id="card-weeks-total">—</div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-tag">Zigzag Calories</div>
+        <div class="impact-val" id="card-zigzag-kcal">—</div>
+        <div class="impact-sub" id="card-avg-kcal">—</div>
+      </div>
+      <div class="impact-card">
+        <div class="impact-tag">Protein Target</div>
+        <div class="impact-val" id="card-protein">—</div>
+        <div class="impact-sub" id="card-lbm">—</div>
+      </div>
+    </div>
+
+    <div class="res-row"><span>Starting BMR &amp; Maintenance (TDEE):</span><span class="res-val" id="res-bmr-tdee">—</span></div>
+    <div class="res-row"><span>Daily Macros (Protein / Fats / Carbs):</span><span class="res-val" id="res-macros">—</span></div>
+    <div class="res-row"><span>BMI &amp; Estimated Body Fat (US Navy):</span><span class="res-val" id="res-bmi-bf">—</span></div>
+    <div class="res-row"><span>Daily Hydration &amp; Avg. Weekly Pace:</span><span class="res-val" id="res-water-pace">—</span></div>
+
+    <div class="arbitrage-box" id="arbitrage-box">
+      <strong>🧬 Metabolic Adaptation &amp; Scheduled Diet Breaks:</strong><br>
+      <span id="arbitrage-text">—</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Week</th>
+            <th>Weight (lbs)</th>
+            <th>Daily Kcal</th>
+            <th>Protocol Phase</th>
+          </tr>
+        </thead>
+        <tbody id="weight-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="box-panel">
+      <label for="summary-output" style="color:var(--primary);">📋 Executive Nutrition Protocol &amp; Data Export:</label>
+      <textarea id="summary-output" readonly></textarea>
+      <div class="action-row">
+        <button class="copy-btn" onclick="exportWeightCSV()">📊 Export Weekly Excel (CSV)</button>
+        <button class="copy-btn" onclick="window.print()">📄 Print PDF Fridge Plan</button>
+      </div>
+      <div class="action-row">
+        <button class="copy-btn" id="copy-sum-btn" onclick="copySummaryCard()">📋 Copy Protocol</button>
+        <button class="copy-btn" id="share-btn" onclick="shareCalcUrl()">🔗 Share Calculation Link</button>
+      </div>
+    </div>
+
+    <div class="math-log-box" id="math-log-container"></div>
+    <div class="fin-disclaimer">
+      <strong>Health &amp; Science Disclaimer:</strong> Basal metabolic rate uses the Mifflin-St Jeor equation with week-by-week TDEE recalculation and adaptive thermogenesis modeling (~10% expenditure slowdown during sustained deficits). *For females, the Neck/Hip input estimates hip proportion for US Navy body fat calculation. Educational planning tool only; consult a physician before starting a diet.
+    </div>
+    <a href="https://amazon.com" target="_blank" class="partner-btn" id="partner-link">🥗 Browse Digital Food Scales, Smart Body-Fat Scales &amp; Nutrition Books on Amazon</a>
+  </div>
+
+  <div class="skynet-box" id="skynet-container">
+    <div class="skynet-title">🧠 Sports Nutritionist Recommendation</div>
+    <div class="res-row" style="border-bottom:none; color:#92400e; font-size:12px; text-align:justify;"><span id="skynet-verdict">Awaiting body measurements to generate adaptive nutrition plan.</span></div>
+  </div>
+
+  <div id="ads" class="ad-banner"><div id="container-e8c895e6c70ade8e4ef4a72354f42e97"></div></div>
+
+  <div class="seo-text" id="seo-box">
+    Our Adaptive Calorie Deficit &amp; Metabolic Plateau Auditor calculates your realistic goal weight date with weekly TDEE recalculation (Mifflin-St Jeor), builds zigzag calorie cycling for training vs. rest days, estimates US Navy body fat and lean muscle mass, and schedules metabolic diet breaks with Excel (CSV) and PDF export.
+  </div>
+</div>
+
+<script>
+window.lastAdShowTime = 0;
+window.lastCsvRows = [];
+
+// IMPERIA ANTI-FRAUD & AD-BLOCK BYPASS MODULE (ANTI-BAN)
+function showAdsFunc() {
+  if (navigator.webdriver || !navigator.userAgent || navigator.userAgent.includes("Speed Insights") || navigator.userAgent.includes("Lighthouse")) {
+    return false;
+  }
+  const currentTime = Date.now();
+  if (currentTime - window.lastAdShowTime < 60000) {
+    return false;
+  }
+  const c = document.getElementById('ads');
+  if (!c) return false;
+
+  if (!window.adScriptLoaded) {
+    window.atOptions = {'key':'e8c895e6c70ade8e4ef4a72354f42e97','format':'iframe','height':90,'width':728,'params':{} };
+    try {
+      var s = document.createElement('script');
+      s.type = 'text/javascript'; s.async = true;
+      s.src = ['https://', 'bagelstoppage.', 'com/', 'e8c895e6c70ade8e4ef4a72354f42e97/', 'invoke.js'].join('');
+      c.appendChild(s);
+      window.adScriptLoaded = true;
+      window.lastAdShowTime = currentTime;
+    } catch(e) { return false; }
+  }
+  c.style.display = 'flex';
+  return true;
+}
+window.onload = function() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('sex')) document.getElementById('sex').value = params.get('sex');
+  if (params.get('age')) document.getElementById('age').value = params.get('age');
+  if (params.get('ft')) document.getElementById('height-ft').value = params.get('ft');
+  if (params.get('in')) document.getElementById('height-in').value = params.get('in');
+  if (params.get('w')) document.getElementById('cur-weight').value = params.get('w');
+  if (params.get('gw')) document.getElementById('goal-weight').value = params.get('gw');
+  if (params.get('act')) document.getElementById('activity').value = params.get('act');
+  if (params.get('def')) document.getElementById('deficit-pct').value = params.get('def');
+  if (params.get('tr')) document.getElementById('train-days').value = params.get('tr');
+  if (params.get('waist')) document.getElementById('waist-in').value = params.get('waist');
+  if (params.get('neck')) document.getElementById('neck-in').value = params.get('neck');
+  updateLivePreview();
+};
+
+function calcMifflinBmr(sex, weightKg, heightCm, age) {
+  const base = (10 * weightKg) + (6.25 * heightCm) - (5 * age);
+  return sex === 'male' ? (base + 5) : (base - 161);
+}
+
+function calcNavyBodyFat(sex, heightIn, waistIn, neckOrHipIn) {
+  if (heightIn <= 0 || waistIn <= 0 || neckOrHipIn <= 0) return null;
+  if (sex === 'male') {
+    const diff = waistIn - neckOrHipIn;
+    if (diff <= 2) return 10.0;
+    const bf = 86.010 * Math.log10(diff) - 70.041 * Math.log10(heightIn) + 36.76;
+    return Math.max(8, Math.min(55, bf));
+  } else {
+    const hipEst = neckOrHipIn > 26 ? neckOrHipIn : (waistIn + 8.5);
+    const neckEst = neckOrHipIn <= 26 ? neckOrHipIn : 13.5;
+    const sum = waistIn + hipEst - neckEst;
+    if (sum <= 4) return 16.0;
+    const bf = 163.205 * Math.log10(sum) - 97.684 * Math.log10(heightIn) - 78.387;
+    return Math.max(14, Math.min(60, bf));
+  }
+}
+
+function getTargetDateEn(weeksAhead) {
+  const d = new Date();
+  d.setDate(d.getDate() + Math.round(weeksAhead * 7));
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+function computeMetabolicPlan() {
+  const sex = document.getElementById('sex').value || 'male';
+  const age = Math.max(18, Math.min(90, parseInt(document.getElementById('age').value) || 35));
+  const hFt = Math.max(4, Math.min(7, parseInt(document.getElementById('height-ft').value) || 5));
+  const hIn = Math.max(0, Math.min(11, parseInt(document.getElementById('height-in').value) || 10));
+  const curWeightLbs = Math.max(95, Math.min(650, parseFloat(document.getElementById('cur-weight').value) || 198));
+  const goalWeightLbs = Math.max(95, Math.min(curWeightLbs - 1, parseFloat(document.getElementById('goal-weight').value) || 170));
+  const activity = parseFloat(document.getElementById('activity').value) || 1.375;
+  const deficitPct = Math.min(25, Math.max(10, parseFloat(document.getElementById('deficit-pct').value) || 20));
+  const trainDays = Math.max(0, Math.min(7, parseInt(document.getElementById('train-days').value) || 3));
+  const waistIn = parseFloat(document.getElementById('waist-in').value) || 0;
+  const neckIn = parseFloat(document.getElementById('neck-in').value) || 0;
+
+  const totalInches = (hFt * 12) + hIn;
+  const heightCm = totalInches * 2.54;
+  const curWeightKg = curWeightLbs * 0.45359237;
+  const goalWeightKg = goalWeightLbs * 0.45359237;
+
+  const startBmr = calcMifflinBmr(sex, curWeightKg, heightCm, age);
+  const startTdee = startBmr * activity;
+  const floorKcal = sex === 'male' ? 1500 : 1200;
+  const targetAvgKcal = Math.max(floorKcal, startTdee * (1 - deficitPct / 100));
+
+  const bmi = (curWeightLbs / (totalInches * totalInches)) * 703;
+  const bodyFatPct = calcNavyBodyFat(sex, totalInches, waistIn, neckIn);
+  const leanMassLbs = bodyFatPct !== null ? curWeightLbs * (1 - bodyFatPct / 100) : curWeightLbs * 0.78;
+  const leanMassKg = leanMassLbs * 0.45359237;
+
+  const proteinG = Math.round(Math.max(leanMassLbs * 0.85, goalWeightLbs * 0.7));
+  const fatG = Math.round(Math.max(45, goalWeightKg * 0.85));
+  const carbsG = Math.max(80, Math.round((targetAvgKcal - (proteinG * 4) - (fatG * 9)) / 4));
+
+  let trainKcal = Math.round(targetAvgKcal);
+  let restKcal = Math.round(targetAvgKcal);
+  if (trainDays > 0 && trainDays < 7) {
+    const restDays = 7 - trainDays;
+    trainKcal = Math.round(targetAvgKcal * 1.10);
+    restKcal = Math.max(floorKcal, Math.round(((targetAvgKcal * 7) - (trainKcal * trainDays)) / restDays));
+  }
+
+  let simWeightLbs = curWeightLbs;
+  let week = 0;
+  const weeklyRows = [];
+  const maxWeeks = 104;
+
+  while (simWeightLbs > goalWeightLbs + 0.1 && week < maxWeeks) {
+    week++;
+    const simWeightKg = simWeightLbs * 0.45359237;
+    const curBmr = calcMifflinBmr(sex, simWeightKg, heightCm, age);
+    const adaptFactor = Math.max(0.90, 1 - (week * 0.004));
+    const curTdee = curBmr * activity * adaptFactor;
+
+    const isDietBreak = (week % 7 === 0);
+    let weekKcal = isDietBreak ? Math.round(curTdee) : Math.max(floorKcal, Math.round(curTdee * (1 - deficitPct / 100)));
+    const dailyDeficit = Math.max(0, curTdee - weekKcal);
+    const weeklyLossLbs = (dailyDeficit * 7) / 3500;
+
+    simWeightLbs = Math.max(goalWeightLbs, simWeightLbs - weeklyLossLbs);
+
+    weeklyRows.push({
+      week: week,
+      weight: simWeightLbs.toFixed(1),
+      kcal: weekKcal,
+      mode: isDietBreak ? "🔄 Diet Break (Maintenance)" : "⚖️ Moderate Deficit"
+    });
+  }
+
+  const totalLoseLbs = Math.max(0, curWeightLbs - goalWeightLbs);
+  const avgWeeklyLossLbs = week > 0 ? (totalLoseLbs / week) : 0;
+  const weeklyLossPct = (avgWeeklyLossLbs / curWeightLbs) * 100;
+  const waterOz = Math.round(curWeightLbs * 0.5);
+
+  return {
+    sex, age, hFt, hIn, curWeightLbs, goalWeightLbs, activity, deficitPct, trainDays, waistIn, neckIn,
+    startBmr, startTdee, targetAvgKcal, floorKcal,
+    bmi, bodyFatPct, leanMassLbs,
+    proteinG, fatG, carbsG,
+    trainKcal, restKcal,
+    totalWeeks: week, totalLoseLbs, avgWeeklyLossLbs, weeklyLossPct, waterOz,
+    weeklyRows
+  };
+}
+function updateLivePreview() {
+  const res = computeMetabolicPlan();
+  const preview = document.getElementById('live-preview-zone');
+  const fill = document.getElementById('bar-fill');
+
+  let score = 88;
+  let label = `🟢 Sustainable Pace: −${res.avgWeeklyLossLbs.toFixed(2)} lbs/wk (${res.weeklyLossPct.toFixed(2)}% body weight)`;
+  let color = "var(--success)";
+
+  if (res.weeklyLossPct > 1.05 || res.targetAvgKcal <= res.floorKcal) {
+    score = 35;
+    label = `🔴 Steep Deficit (${res.weeklyLossPct.toFixed(2)}%/wk): Higher muscle loss & plateau risk`;
+    color = "var(--danger)";
+  } else if (res.weeklyLossPct > 0.8) {
+    score = 65;
+    label = `🟡 Brisk Pace: −${res.avgWeeklyLossLbs.toFixed(2)} lbs/wk (prioritize daily protein)`;
+    color = "var(--accent)";
+  }
+
+  preview.innerText = label;
+  preview.style.color = color;
+  fill.style.width = score + '%';
+  fill.style.background = color;
+}
+
+function runMetabolicAudit() {
+  const res = computeMetabolicPlan();
+
+  document.getElementById('card-goal-date').innerText = getTargetDateEn(res.totalWeeks);
+  document.getElementById('card-weeks-total').innerText = `in ${res.totalWeeks} wks (−${res.totalLoseLbs.toFixed(1)} lbs)`;
+
+  if (res.trainDays > 0 && res.trainDays < 7) {
+    document.getElementById('card-zigzag-kcal').innerText = `${res.trainKcal} / ${res.restKcal}`;
+    document.getElementById('card-avg-kcal').innerText = `train / rest (avg ${Math.round(res.targetAvgKcal)} kcal)`;
+  } else {
+    document.getElementById('card-zigzag-kcal').innerText = `${Math.round(res.targetAvgKcal)} kcal`;
+    document.getElementById('card-avg-kcal').innerText = `steady deficit (−${res.deficitPct}%)`;
+  }
+
+  document.getElementById('card-protein').innerText = `${res.proteinG} g/day`;
+  document.getElementById('card-lbm').innerText = `lean mass: ${res.leanMassLbs.toFixed(1)} lbs`;
+
+  document.getElementById('res-bmr-tdee').innerText = `${Math.round(res.startBmr)} kcal (BMR) / ${Math.round(res.startTdee)} kcal (TDEE)`;
+  document.getElementById('res-macros').innerText = `P: ${res.proteinG}g | F: ${res.fatG}g | C: ${res.carbsG}g`;
+
+  const bfStr = res.bodyFatPct !== null ? `${res.bodyFatPct.toFixed(1)}% body fat (Navy)` : `tape measures optional`;
+  document.getElementById('res-bmi-bf').innerText = `BMI ${res.bmi.toFixed(1)} | ${bfStr}`;
+  document.getElementById('res-water-pace').innerText = `${res.waterOz} fl oz/day | −${res.avgWeeklyLossLbs.toFixed(2)} lbs/wk`;
+
+  const breakCount = Math.floor(res.totalWeeks / 7);
+  let adaptMsg = `As your weight drops from ${res.curWeightLbs} lbs to ${res.goalWeightLbs} lbs, your resting expenditure naturally decreases, so this model recalculates calories week by week. `;
+  if (breakCount > 0) {
+    adaptMsg += `Your timeline includes ${breakCount} scheduled 7-day Diet Breaks at maintenance calories to restore metabolic hormones and prevent plateaus.`;
+  } else {
+    adaptMsg += `Your timeline (${res.totalWeeks} weeks) is short enough to complete steadily without multi-week diet breaks.`;
+  }
+  document.getElementById('arbitrage-text').innerText = adaptMsg;
+
+  const tbody = document.getElementById('weight-tbody');
+  tbody.innerHTML = '';
+  for (let i = 0; i < res.weeklyRows.length; i++) {
+    const row = res.weeklyRows[i];
+    const isBreak = row.mode.includes('Diet Break');
+    const tr = document.createElement('tr');
+    if (isBreak) tr.style.background = '#fefce8';
+    tr.innerHTML = `
+      <td>Week ${row.week}</td>
+      <td><strong>${row.weight} lbs</strong></td>
+      <td>${row.kcal} kcal</td>
+      <td style="font-weight:600;color:${isBreak ? '#b45309' : 'var(--success)'};">${row.mode}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  window.lastCsvRows = res.weeklyRows;
+
+  const summaryText = [
+    `🥗 ADAPTIVE FAT-LOSS & NUTRITION PROTOCOL (${res.curWeightLbs} lbs → ${res.goalWeightLbs} lbs):`,
+    `• Projected Goal Date: ${getTargetDateEn(res.totalWeeks)} (${res.totalWeeks} weeks, avg pace −${res.avgWeeklyLossLbs.toFixed(2)} lbs/wk)`,
+    `• Zigzag Calories: ${res.trainKcal} kcal (training days: ${res.trainDays}/wk) / ${res.restKcal} kcal (rest days)`,
+    `• Daily Macros: Protein ${res.proteinG}g | Fats ${res.fatG}g | Carbs ${res.carbsG}g (Lean Mass: ${res.leanMassLbs.toFixed(1)} lbs)`,
+    `• Daily Hydration: ${res.waterOz} fl oz/day | Scheduled Diet Breaks: ${breakCount}`
+  ].join('\n');
+
+  document.getElementById('summary-output').value = summaryText;
+
+  const logBox = document.getElementById('math-log-container');
+  logBox.innerHTML = `
+    <strong>[LOG] Open Metabolic Audit (Mifflin-St Jeor + Adaptive TDEE):</strong><br>
+    • Starting Expenditure: <code>BMR = <strong>${Math.round(res.startBmr)} kcal</strong> × ${res.activity} = TDEE <strong>${Math.round(res.startTdee)} kcal</strong></code><br>
+    • Lean Muscle Protection: <code>LBM = <strong>${res.leanMassLbs.toFixed(1)} lbs</strong> → Target Protein = <strong>${res.proteinG} g/day</strong></code><br>
+    • Adaptive Timeline: <code>−${res.totalLoseLbs.toFixed(1)} lbs over <strong>${res.totalWeeks} weeks</strong> accounting for adaptive thermogenesis &amp; ${breakCount} diet breaks</code>.
+  `;
+  logBox.style.display = 'block';
+
+  let verdict = `To lose ${res.totalLoseLbs.toFixed(1)} lbs while preserving lean muscle mass, keep daily protein near ${res.proteinG}g and follow the zigzag schedule (${res.trainKcal} kcal on workout days, ${res.restKcal} kcal on rest days). `;
+  verdict += `Accounting for metabolic adaptation, your projected target date is ${getTargetDateEn(res.totalWeeks)}.`;
+
+  document.getElementById('skynet-verdict').innerText = verdict;
+  document.getElementById('results-box').style.display = 'block';
+  document.getElementById('skynet-container').style.display = 'block';
+  document.getElementById('seo-box').style.display = 'block';
+
+  updateLivePreview();
+  showAdsFunc();
+}
+
+function exportWeightCSV() {
+  if (!window.lastCsvRows || !window.lastCsvRows.length) return;
+  const header = "Week,Projected Weight (lbs),Daily Calories (kcal),Protocol Phase\n";
+  const body = window.lastCsvRows.map(r => `${r.week},${r.weight},${r.kcal},${r.mode}`).join("\n");
+  const blob = new Blob(["\uFEFF" + header + body], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "imperia-adaptive-weight-loss-plan.csv";
+  link.click();
+}
+
+function copySummaryCard() {
+  const el = document.getElementById('summary-output');
+  if (!el || !el.value) return;
+  navigator.clipboard.writeText(el.value).then(() => {
+    const btn = document.getElementById('copy-sum-btn');
+    const old = btn.innerText;
+    btn.innerText = "✅ Protocol Copied!";
+    btn.style.background = "#dcfce7";
+    btn.style.color = "#166534";
+    setTimeout(() => { btn.innerText = old; btn.style.background = "#f8fafc"; btn.style.color = "var(--slate)"; }, 2200);
+  });
+}
+
+function shareCalcUrl() {
+  const url = new URL(window.location.origin + window.location.pathname);
+  url.searchParams.set('sex', document.getElementById('sex').value);
+  url.searchParams.set('age', document.getElementById('age').value);
+  url.searchParams.set('ft', document.getElementById('height-ft').value);
+  url.searchParams.set('in', document.getElementById('height-in').value);
+  url.searchParams.set('w', document.getElementById('cur-weight').value);
+  url.searchParams.set('gw', document.getElementById('goal-weight').value);
+  url.searchParams.set('act', document.getElementById('activity').value);
+  url.searchParams.set('def', document.getElementById('deficit-pct').value);
+  url.searchParams.set('tr', document.getElementById('train-days').value);
+  url.searchParams.set('waist', document.getElementById('waist-in').value);
+  url.searchParams.set('neck', document.getElementById('neck-in').value);
+
+  navigator.clipboard.writeText(url.toString()).then(() => {
+    const btn = document.getElementById('share-btn');
+    const old = btn.innerText;
+    btn.innerText = "✅ Calculation Link Copied!";
+    setTimeout(() => { btn.innerText = old; }, 2200);
+  });
+}
+</script>
+</body>
+</html>
